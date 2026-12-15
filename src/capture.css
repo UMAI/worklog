@@ -1,22 +1,39 @@
-window { background: #1c2028; color: #edf1f7; font: 14px system-ui, sans-serif; }
-.panel { border: 1px solid #404650; padding: 16px 21px 15px; }
+window { background: @wl_paper; color: @wl_ink; font: 14px "Open Sans", "Noto Sans", system-ui, sans-serif; }
+window.noto-sans { font-family: "Noto Sans", "Open Sans", system-ui, sans-serif; }
+.panel { border: 1px solid @wl_edge; padding: 16px 21px 15px; }
 .heading { font-size: 15px; font-weight: bold; }
 button, entry { min-height: 0; min-width: 0; border: 0; padding: 0; box-shadow: none; text-shadow: none; }
-.cancel { background: transparent; color: #b4bcc9; padding: 2px 7px; font-size: 12px;
-  font-weight: 400; border: 1px solid #424956; border-radius: 6px; }
-.cancel:hover { background: #353c48; }
-.editor { margin: 16px 0 8px; font-size: 19px; }
-textview, textview text, entry { background: transparent; color: #edf1f7; caret-color: #85e3bf; }
-.placeholder, entry placeholder { color: #9da7b7; opacity: 1; }
-.hint { color: #a4afbf; font-size: 12px; }
-.problem { color: #ffa59e; }
-.selected { color: #85e3bf; }
-.footer { margin-top: 13px; padding-top: 13px; border-top: 1px solid #353d49; }
-entry { padding: 0 9px; border: 1px solid transparent; border-radius: 7px; }
-entry:first-child { margin-left: -9px; }
-entry:focus-within { outline: none; border-color: #68bfa0; background: #242a33; }
-entry image { color: #b6c0cf; margin-right: 6px; }
-entry:focus-within image { color: #85e3bf; }
-.save { min-width: 94px; min-height: 34px; border-radius: 8px; background: #85e3bf;
-  color: #132d25; font-weight: bold; }
-.save:hover { background: #a1f2d3; }
+.cancel { background: transparent; color: @wl_muted; padding: 2px 7px; font-size: 12px;
+  font-weight: 400; border: 1px solid @wl_edge; border-radius: 6px; }
+.cancel:hover { background: @wl_edge; }
+.editor { margin: 16px 0 8px; font-size: 16px; }
+.editor .placeholder { font-size: 19px; }
+textview, textview text, entry { background: transparent; color: @wl_ink; caret-color: @wl_accent; }
+selection { background: @wl_accent; color: @wl_on_accent; }
+.placeholder, entry placeholder { color: @wl_muted; opacity: 0.8; }
+.hint { color: @wl_muted; font-size: 12px; }
+.hint.help { opacity: 0.8; }
+.problem { color: @wl_error; }
+.footer { margin-top: 13px; padding-top: 13px; border-top: 1px solid @wl_edge; }
+entry, .tags { padding: 0 9px; border: 1px solid transparent; border-radius: 7px; }
+.tags { margin-left: -9px; }
+.tags entry, .tags entry:focus-within { border: 0; padding: 0; background: transparent; }
+entry:focus-within, .tags:focus-within { outline: none; border-color: @wl_accent; background: alpha(@wl_accent, 0.08); }
+entry image { color: @wl_muted; margin-right: 6px; }
+.tags image { color: @wl_muted; }
+entry:focus-within image, .tags:focus-within image { color: @wl_accent; }
+.chip { background: alpha(@wl_accent, 0.14); color: @wl_ink; border-radius: 12px;
+  padding: 3px 8px; font-size: 13px; }
+.chip:hover { background: alpha(@wl_accent, 0.24); }
+.suggestions { background: @wl_paper; color: @wl_ink; border: 1px solid @wl_edge;
+  border-radius: 9px; padding: 3px; margin: 0 0 1px 1px; min-width: 180px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+.suggestions button { background: transparent; color: @wl_ink; padding: 3px 8px;
+  border-radius: 6px; font-size: 13px; }
+.suggestions button:hover { background: alpha(@wl_accent, 0.09); }
+.suggestions button.chosen { background: alpha(@wl_accent, 0.16); }
+.suggestions .add-hint { color: @wl_accent; font-weight: bold; }
+.mark, .save { background: @wl_accent; color: @wl_on_accent; }
+.mark { border-radius: 5px; }
+.save { min-width: 94px; min-height: 34px; border-radius: 8px; font-weight: bold; }
+.save:hover { background: mix(@wl_accent, @wl_ink, 0.2); }

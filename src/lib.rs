@@ -30,8 +30,34 @@ pub fn directory() -> PathBuf {
 #[derive(Default, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Draft {
     pub body: String,
-    pub tags: String,
+    #[serde(deserialize_with = "read_tags")]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub pending_tag: String,
     pub date: String,
+}
+
+// Earlier drafts used one comma-separated field, including multi-word labels.
+fn read_tags<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Tags {
+        List(Vec<String>),
+        Legacy(String),
+    }
+    let mut tags = Vec::new();
+    match Tags::deserialize(input)? {
+        Tags::List(items) => items.iter().for_each(|t| add_tag(&mut tags, t)),
+        Tags::Legacy(text) => text.split(',').for_each(|t| add_tag(&mut tags, t)),
+    }
+    Ok(tags)
+}
+
+pub fn add_tag(tags: &mut Vec<String>, tag: &str) {
+    let tag = tag.trim();
+    if !tag.is_empty() && !tags.iter().any(|t| t.eq_ignore_ascii_case(tag)) {
+        tags.push(tag.to_owned());
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -56,15 +82,11 @@ impl Draft {
                 .map_err(|_| "Use a valid date in YYYY-MM-DD format.")?
         };
         let mut tags = vec![];
-        for tag in self
-            .tags
-            .split(',')
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            if !tags.iter().any(|t: &String| t.eq_ignore_ascii_case(tag)) {
-                tags.push(tag.to_owned());
-            }
+        for tag in &self.tags {
+            add_tag(&mut tags, tag);
+        }
+        for tag in self.pending_tag.split_whitespace() {
+            add_tag(&mut tags, tag);
         }
         Ok(Capture {
             created_at: now.to_rfc3339(),
@@ -183,7 +205,8 @@ mod tests {
         let store = Store::new(dir.clone());
         let draft = Draft {
             body: "C# #4312\n- café\n  - ✅".into(),
-            tags: "ops, backend, Ops, ".into(),
+            tags: vec!["ops".into()],
+            pending_tag: "backend".into(),
             date: "2024-02-29".into(),
         };
         store.pause(&draft).unwrap();
@@ -205,6 +228,20 @@ mod tests {
         store.discard().unwrap();
         assert_eq!(store.resume().unwrap(), Draft::default());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn legacy_labels_and_pending_words_survive_saving() {
+        let mut draft: Draft = serde_json::from_str(
+            r#"{"body":"Some text","tags":"code review, ops, OPS, ","date":""}"#,
+        )
+        .unwrap();
+        assert_eq!(draft.tags, ["code review", "ops"]);
+        draft.pending_tag = "  Ops  ui\tdeploy ".into();
+        assert_eq!(
+            draft.validate().unwrap().tags,
+            ["code review", "ops", "ui", "deploy"]
+        );
     }
 
     #[test]

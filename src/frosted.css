@@ -1,0 +1,5 @@
+/* The compositor may choose not to blur. Keep enough tint for legible text. */
+window { background: alpha(@wl_paper, 0.80); backdrop-filter: blur(30px); }
+window .placeholder, window entry placeholder, window .hint.help {
+  color: mix(@wl_muted, @wl_ink, 0.3);
+}

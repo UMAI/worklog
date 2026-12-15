@@ -10,6 +10,42 @@ The window exits on save, pause or cancellation. Repeating the command while
 it is open requests focus through the desktop session bus. Existing shortcuts
 using `capture --gtk` still work.
 
+Capture starts at 580 × 244 logical pixels and grows or shrinks vertically
+as you edit. At 60% of the monitor height, the editor starts scrolling.
+The width stays fixed and manual resizing is disabled.
+
+## Choose a theme
+
+Set `WORKLOG_THEME` when launching capture. Close the current window before
+switching themes. The default is Honey.
+
+| Value | Background | Accent |
+| --- | --- | --- |
+| `spruce` | Dark | Mint |
+| `porcelain` | Light | Blue |
+| `straw` | Straw | Olive |
+| `honey` | Honey | Deep olive |
+| `chalk` | Warm white | Charcoal |
+| `pewter` | Cool grey | Slate |
+| `carbon` | Near black | White |
+
+```sh
+WORKLOG_THEME=pewter ./target/release/worklog capture
+```
+
+For a keyboard shortcut, prefix the absolute command with `env WORKLOG_THEME=pewter`.
+
+## Choose a font
+
+`WORKLOG_FONT` accepts `open-sans` (default) or `noto-sans` with any theme.
+The entire capture window uses the selected font, including placeholders and buttons.
+Worklog uses installed fonts, falling back to the other option and then the
+system font. Close capture before switching.
+
+```sh
+WORKLOG_FONT=noto-sans ./target/release/worklog capture
+```
+
 ## Try it on COSMIC
 
 In **Settings → Input devices → Keyboard → Keyboard shortcuts → Custom
@@ -19,20 +55,28 @@ shortcuts**, create a shortcut using the absolute command printed below.
 echo "$PWD/target/release/worklog capture"
 ```
 
-Capture defaults to Cairo. To try the OpenGL renderer on GTK 4.14, close the
-capture window and launch a new process with a renderer override.
+On Wayland, GTK 4.24+ requests background blur when the compositor advertises
+[`ext-background-effect-v1`](https://wayland.app/protocols/ext-background-effect-v1).
+The desktop chooses the strength and can decline the request. In that case
+the theme's background remains translucent. On older GTK versions, X11 or Wayland
+desktops without the protocol, capture stays opaque. Worklog checks the
+loaded GTK version at launch, so the same binary can use either style.
+
+Capture defaults to Cairo. Close the window before trying either override.
 
 ```sh
-GSK_RENDERER=ngl ./target/release/worklog capture
+WORKLOG_BLUR=0 ./target/release/worklog capture  # Force an opaque background
+GSK_RENDERER=gl ./target/release/worklog capture # Try OpenGL
 ```
 
 | Input | Effect |
 | --- | --- |
-| Enter | Save from any field. Blank bodies and invalid dates keep the window open. |
+| Enter | Save, including any unfinished tag, unless a suggestion is highlighted. Blank bodies and invalid dates keep the window open. |
 | Shift+Enter, multiline paste | Insert lines into the same entry. |
-| Tab, Shift+Tab | Cycle through body, tags and work date. |
-| Comma in tags | Finish a tag and start another. |
-| ↑ / ↓ in tags | Select a suggested tag. Press comma, Tab or Enter to accept. |
+| Tab, Shift+Tab | Cycle through body, tags and work date. Leaving tags accepts the highlighted suggestion or the typed tag. |
+| Space in tags | Add a tag and keep typing. Pasting space-separated tags works too. |
+| ↑ / ↓ in tags | Highlight a suggestion. Enter or Space adds it without saving. Clicking a suggestion also adds it. |
+| Backspace in an empty tag field | Remove the last tag. Click a tag bubble to remove it directly. |
 | Date | Enter YYYY-MM-DD or leave blank for today. |
 | Escape | Dismiss suggestions first, otherwise discard the draft. |
 | Switch away | Pause. Reopen capture to restore its draft. |
@@ -65,8 +109,9 @@ used the system default renderer, followed by a separate Cairo run.
 
 | 30 launches each | Median | 95th percentile |
 | --- | ---: | ---: |
-| GTK4 with system default renderer | 243 ms | 252 ms |
-| GTK4 with Cairo | 77 ms | 84 ms |
+| GTK 4.14 with system default renderer | 243 ms | 252 ms |
+| GTK 4.14 with Cairo | 77 ms | 84 ms |
+| GTK 4.24.2 with Cairo and a blur request | 68 ms | 72 ms |
 
 These are focus timings in a nested session. Hardware acceleration can change
 the comparison. This test does not measure when pixels reach the monitor or
@@ -74,8 +119,8 @@ what happens to keys typed before focus arrives.
 
 ## Build
 
-Use a recent stable Rust toolchain. On Pop!_OS 24.04, install the GTK4
-development files and build the single `worklog` executable.
+Use Rust 1.92 or newer, `pkg-config` and GTK 4.14 or newer with Wayland
+development files. On Pop!_OS 24.04 the standard packages are sufficient.
 
 ```sh
 sudo apt install build-essential pkg-config libgtk-4-dev
@@ -83,13 +128,37 @@ cargo build --release --locked
 cargo test --release --locked
 ```
 
-This checkout also has a temporary, project-local build cache and development
-files under the ignored `target/` directory. While they are present, you can
-rebuild here without system package changes. From the repository root run
+### Optional local GTK for testing blur on Pop!_OS
+
+When the distribution ships an older GTK, [the optional build script](scripts/build-gtk.sh)
+downloads and verifies sources for GTK 4.24.2 and five dependencies, then
+installs them under `target/gtk24`. It needs Meson 1.8+, Wayland 1.24+ and
+wayland-protocols 1.48+. For a fresh Pop!_OS 24.04 checkout, run from the
+repository root
+
+```sh
+sudo apt install build-essential curl pkg-config ninja-build python3-venv gperf \
+    libgtk-4-dev libdrm-dev libexpat1-dev libjpeg-dev libtiff-dev wayland-protocols
+python3 -m venv target/meson
+target/meson/bin/pip install meson==1.9.1
+PATH="$PWD/target/meson/bin:$PATH" bash scripts/build-gtk.sh
+```
+
+For each build, load the local library paths. The executable remembers the
+absolute path to these libraries, so the shortcut needs no environment setup.
+
+```sh
+(source target/gtk24/env && cargo build --release --locked)
+```
+
+If this checkout already has the temporary development files and Cargo cache,
+use `target/env` for offline builds against the system GTK. To try the local
+GTK without rebuilding, set the library path for just the capture process.
 
 ```sh
 (source target/env && cargo build --release --locked --offline)
+LD_LIBRARY_PATH="$PWD/target/gtk24/lib" ./target/release/worklog capture
 ```
 
-The cache is machine-specific. Removing `target/` removes those dependencies
-and the built executables. Saved entries live separately.
+Removing `target/` (including with `cargo clean`) removes the local GTK
+installation, build cache and executable. Saved entries live separately.

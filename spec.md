@@ -70,15 +70,17 @@ date → Enter**. Keep the optional fields visible but secondary.
 | Tab / Shift+Tab | Move between body, tags and date in either direction. |
 | Type in tags | Suggest existing tags as you type. Allow new ones. |
 | Tab from tags | Commit the pending tag and move to date. |
-| Enter in tags | Commit the pending tag and save without visiting date. |
+| Enter in tags | Accept a highlighted suggestion and keep typing. Otherwise save with the pending tag. |
 | Enter in date | Save with the chosen date. Keep an invalid date editable and explain the error. |
 | Escape | Close an open popup first. Otherwise explicitly cancel capture and discard the draft. |
 
-**Proposed tag controls** — comma commits a tag and stays in the field.
-Arrow keys select a suggestion. Only an explicitly selected suggestion takes
-precedence over the typed text. Ignore duplicate tags and offer removal by
-keyboard. Use the same controls when editing. Load suggestions independently
-of opening the body field.
+Space commits a tag as a bubble and keeps focus in the field. The popup
+starts with no selection. Up and Down highlight a suggestion. Enter or
+Space accepts it, and Tab accepts it and moves to the date. Clicking a
+suggestion also adds it. Ignore duplicates. Click a bubble to remove it,
+or press Backspace in an empty tag field to remove the last one. Use the
+same controls when editing. Load suggestions independently of opening the
+body field.
 
 Tags live in a separate field. Preserve `#4312`, `C#`, `#include` and literal
 hashtags in the body exactly as typed. Never extract tags from prose.
