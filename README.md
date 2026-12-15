@@ -81,22 +81,35 @@ GSK_RENDERER=gl ./target/release/worklog capture # Try OpenGL
 | Escape | Dismiss suggestions first, otherwise discard the draft. |
 | Switch away | Pause. Reopen capture to restore its draft. |
 
-## Inspect the results
+## Journal storage
+
+Each save creates a UTF-8 Markdown file under `entries/<creation year>/`.
+The first save creates any missing directories. Run `worklog path` to print
+the journal root, even before the directory exists.
 
 ```sh
 ./target/release/worklog path
-tail -n 5 "$(./target/release/worklog path)"
+find "$(./target/release/worklog path)/entries" -type f -name '*.md'
 ```
 
-Each save appends one line to `captures.jsonl` with the timestamp, work date,
-tags and body. Newlines in the body appear as `\n`. The prototype reads tags
-from older entries too. Pausing keeps the draft in `gtk.draft.json` alongside
-the log.
+Worklog uses `$XDG_DATA_HOME/worklog`, usually `~/.local/share/worklog`.
+Set `WORKLOG_DIR` to the absolute path of the journal root. Worklog appends
+`entries/` automatically.
 
-The default directory is `$XDG_STATE_HOME/worklog-prototype`, falling back to
-`~/.local/state/worklog-prototype`. Set `WORKLOG_DIR` to an absolute directory
-to isolate a trial. The prototype only implements capture. The Markdown store,
-review UI and performance targets in [the spec](spec.md) are future work.
+The [YAML frontmatter](spec.md#file-layout) contains the UUID, creation
+timestamp with offset, work date and tags. Backdating changes the work date
+only. The Markdown body keeps its original formatting. Files are published
+atomically and existing files are never overwritten.
+
+On first use of the tag field, capture scans only `.md` files under
+`entries/` in the background. Hidden files and directories are skipped. Invalid entries
+and duplicate IDs are reported on stderr with their paths. The first file
+for each ID supplies the tags.
+
+Drafts still use the prototype's `gtk.draft.json` under
+`$XDG_STATE_HOME/worklog-prototype` (usually `~/.local/state/worklog-prototype`).
+With `WORKLOG_DIR` set, the draft stays in that directory for isolated trials.
+Old `captures.jsonl` files are ignored.
 
 ## First latency comparison
 

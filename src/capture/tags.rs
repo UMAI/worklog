@@ -1,10 +1,11 @@
+use super::Draft;
 use gtk::{gdk, glib, prelude::*};
 use std::{
     cell::{Cell, OnceCell, RefCell},
-    collections::BTreeSet,
+    collections::BTreeMap,
     rc::Rc,
 };
-use worklog::{Draft, Store, add_tag};
+use worklog::{Store, add_tag};
 
 pub(super) struct TagField {
     pub row: gtk::Box,
@@ -12,7 +13,8 @@ pub(super) struct TagField {
     pub popup: gtk::Box,
     chips: gtk::Box,
     confirmed: RefCell<Vec<String>>,
-    known: OnceCell<BTreeSet<String>>,
+    known: RefCell<BTreeMap<String, String>>,
+    requested: OnceCell<()>,
     choices: RefCell<Vec<String>>,
     selected: Cell<Option<usize>>,
 }
@@ -59,7 +61,8 @@ impl TagField {
             popup,
             chips,
             confirmed: RefCell::new(draft.tags.clone()),
-            known: OnceCell::new(),
+            known: RefCell::default(),
+            requested: OnceCell::new(),
             choices: RefCell::default(),
             selected: Cell::new(None),
         });
@@ -124,6 +127,35 @@ impl TagField {
         if !self.focused() {
             return;
         }
+        // Scan only when tags are used, and never on GTK's input thread.
+        if self.requested.set(()).is_ok() {
+            let store = store.clone();
+            let field = Rc::downgrade(self);
+            glib::spawn_future_local(async move {
+                let result = gtk::gio::spawn_blocking(move || {
+                    let scan = store.scan();
+                    for issue in scan.issues {
+                        eprintln!("Worklog: {issue:#}");
+                    }
+                    let mut tags = BTreeMap::new();
+                    for tag in scan.entries.into_iter().flat_map(|entry| entry.tags) {
+                        tags.entry(tag.to_lowercase()).or_insert(tag);
+                    }
+                    tags
+                })
+                .await;
+                if let (Ok(tags), Some(field)) = (result, field.upgrade()) {
+                    field.known.replace(tags);
+                    if field.focused() {
+                        field.suggest();
+                    }
+                }
+            });
+        }
+        self.suggest();
+    }
+
+    fn suggest(self: &Rc<Self>) {
         let text = self.input.text();
         // Pasting several words commits all but the unfinished last one.
         if let Some((complete, rest)) = text.rsplit_once(char::is_whitespace) {
@@ -140,14 +172,14 @@ impl TagField {
         }
         let prefix = text.to_lowercase();
         let tags = self.confirmed.borrow();
-        let known = self.known.get_or_init(|| store.tags());
+        let known = self.known.borrow();
         self.choices.borrow_mut().extend(
             known
                 .iter()
-                .filter(|t| t.to_lowercase().starts_with(&prefix))
-                .filter(|t| !tags.iter().any(|tag| tag.eq_ignore_ascii_case(t)))
+                .filter(|(key, _)| key.starts_with(&prefix))
+                .filter(|(key, _)| !tags.iter().any(|tag| tag.to_lowercase() == **key))
                 .take(3)
-                .cloned(),
+                .map(|(_, label)| label.clone()),
         );
         if !self.choices.borrow().is_empty() {
             self.show_choices();

@@ -11,7 +11,7 @@ fn main() -> ExitCode {
         // Keep existing COSMIC shortcuts from the prototype working.
         ["capture"] | ["capture", "--gtk"] => capture::run().into(),
         ["path"] => {
-            println!("{}", worklog::directory().join("captures.jsonl").display());
+            println!("{}", worklog::directory().display());
             ExitCode::SUCCESS
         }
         ["--help" | "-h"] | ["capture", "--help"] => {

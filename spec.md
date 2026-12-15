@@ -130,11 +130,12 @@ export and the week containing December 31.
 
 ### File layout
 
-**Proposal** — use one directory per **creation year**, with no month or week
+Store saved entries under `entries/` in the journal root. Only this subtree
+is scanned for journal entries. Use one directory per **creation year**, with no month or week
 subdirectories. A file keeps its path when the work date changes. The example
 below records work on December 31, 2026, captured on January 4, 2027.
 
-`worklog/2027/2027-01-04_091530_31ff60fb.md`
+`worklog/entries/2027/2027-01-04_091530_31ff60fb.md`
 
 ```markdown
 ---
@@ -224,8 +225,9 @@ dedicated project grouping or a digest command would help.
 
 ## Architecture and CLI
 
-Use a Rust core shared in-process by the GTK4 UI and CLI. Keep storage behind
-a small interface for reading, creating, updating and deleting entries.
+Use a Rust core shared in-process by the GTK4 UI and CLI. The store creates
+entries, reads files and scans the journal. Capture manages its own draft.
+Add editing, deletion and stale-edit handling with the review UI.
 The core owns validation, date grouping, filtering and Markdown export.
 
 | Proposed command | Purpose |
@@ -237,9 +239,9 @@ The core owns validation, date grouping, filtering and Markdown export.
 | `worklog list --year 2026 --tag ci --format markdown` | Export a filtered calendar year to standard output. |
 | `worklog list --from 2026-02-01 --to 2026-02-28` | List an inclusive range. |
 
-Use the same storage location for all commands and windows. Resolve `--dir`
-first, then `WORKLOG_DIR`, then a documented local default. Skip a separate
-configuration file initially.
+Use the same journal for all commands and windows. `WORKLOG_DIR` overrides
+`$XDG_DATA_HOME/worklog`. If `XDG_DATA_HOME` is unset, empty or relative,
+use `~/.local/share/worklog`. Skip a separate configuration file initially.
 
 ## Delivery plan
 

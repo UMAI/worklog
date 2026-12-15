@@ -1,9 +1,11 @@
+mod draft;
 mod tags;
 
+use draft::Draft;
 use gtk::{gdk, glib, prelude::*};
 use std::{cell::Cell, rc::Rc};
 use tags::TagField;
-use worklog::{Draft, Store};
+use worklog::Store;
 
 const WIDTH: i32 = 580;
 const MIN_HEIGHT: i32 = 244;
@@ -71,10 +73,10 @@ impl Editor {
         let result = match action {
             Action::Save => {
                 self.tags.dismiss();
-                self.store.save(&self.draft())
+                self.draft().save(&self.store)
             }
-            Action::Pause => self.store.pause(&self.draft()),
-            Action::Discard => self.store.discard(),
+            Action::Pause => draft::pause(&self.draft()),
+            Action::Discard => draft::discard(),
         };
         match result {
             Ok(()) => self
@@ -274,7 +276,7 @@ fn open(app: &gtk::Application) {
     header.append(&cancel);
 
     let store = Store::new(worklog::directory());
-    let restored = store.resume();
+    let restored = draft::resume();
     let empty = Draft::default();
     let draft = restored.as_ref().unwrap_or(&empty);
     let body = gtk::TextView::builder()
