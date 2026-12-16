@@ -241,7 +241,7 @@ The core owns validation, date grouping, filtering and Markdown export.
 | `worklog list --year 2026 --tag ci --format markdown` | Export a filtered calendar year to standard output. |
 | `worklog list --from 2026-02-01 --to 2026-02-28` | List an inclusive range. |
 
-Use the same journal for all commands and windows. `WORKLOG_DIR` overrides
+Use the same journal for all commands and windows. `WORKLOG_ROOT` overrides
 `$XDG_DATA_HOME/worklog`. If `XDG_DATA_HOME` is unset, empty or relative,
 use `~/.local/share/worklog`. Skip a separate configuration file initially.
 

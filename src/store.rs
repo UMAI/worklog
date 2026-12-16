@@ -16,12 +16,12 @@ pub fn directory() -> PathBuf {
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
     };
-    var("WORKLOG_DIR").unwrap_or_else(|| {
+    var("WORKLOG_ROOT").unwrap_or_else(|| {
         var("XDG_DATA_HOME")
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| {
                 var("HOME")
-                    .expect("Set HOME, XDG_DATA_HOME or WORKLOG_DIR")
+                    .expect("Set HOME, XDG_DATA_HOME or WORKLOG_ROOT")
                     .join(".local/share")
             })
             .join("worklog")

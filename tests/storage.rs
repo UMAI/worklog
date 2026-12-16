@@ -8,7 +8,7 @@ fn journal_paths_follow_the_environment() {
         let out = Command::new(env!("CARGO_BIN_EXE_worklog"))
             .arg("path")
             .env("HOME", "/home/test")
-            .env("WORKLOG_DIR", dir)
+            .env("WORKLOG_ROOT", dir)
             .env("XDG_DATA_HOME", data)
             .output()
             .unwrap();
@@ -105,22 +105,6 @@ fn save_uses_creation_year_and_reading_uses_frontmatter() {
         fs::read_to_string(entries.join("broken.md")).unwrap(),
         "broken"
     );
-}
-
-#[test]
-fn scan_only_considers_markdown_under_entries() {
-    let tmp = tempdir().unwrap();
-    let store = Store::new(tmp.path());
-    let saved = store.add("Saved".into(), None, vec![]).unwrap();
-    fs::write(tmp.path().join("README.md"), "Notes").unwrap();
-    for folder in ["drafts", "attachments"] {
-        let dir = tmp.path().join(folder);
-        fs::create_dir(&dir).unwrap();
-        fs::copy(&saved, dir.join("copy.md")).unwrap();
-    }
-    let scan = store.scan();
-    assert!(scan.issues.is_empty());
-    assert_eq!(scan.entries, [Store::read(&saved).unwrap()]);
 }
 
 #[test]

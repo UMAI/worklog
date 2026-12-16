@@ -95,7 +95,7 @@ find "$(./target/release/worklog path)/entries" -type f -name '*.md'
 ```
 
 Worklog uses `$XDG_DATA_HOME/worklog`, usually `~/.local/share/worklog`.
-Set `WORKLOG_DIR` to the absolute path of the journal root. Worklog appends
+Set `WORKLOG_ROOT` to the absolute path of the journal root. Worklog appends
 `entries/` automatically.
 
 The [YAML frontmatter](spec.md#file-layout) contains the UUID, creation
