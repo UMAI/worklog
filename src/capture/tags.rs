@@ -122,6 +122,12 @@ impl TagField {
         self.popup.set_visible(false);
     }
 
+    pub fn clear(self: &Rc<Self>) {
+        self.confirmed.borrow_mut().clear();
+        self.input.set_text("");
+        self.render_chips();
+    }
+
     pub fn refresh(self: &Rc<Self>, store: &Store) {
         self.dismiss();
         if !self.focused() {
@@ -242,7 +248,6 @@ impl TagField {
         use gdk::Key;
         let count = self.choices.borrow().len();
         match key {
-            Key::Escape if count > 0 => self.dismiss(),
             Key::space => self.commit(),
             Key::Return | Key::KP_Enter if self.has_selection() => self.commit(),
             Key::BackSpace if self.input.text().is_empty() => {

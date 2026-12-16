@@ -6,7 +6,7 @@ Open the GTK4 capture window on Linux with
 ./target/release/worklog capture
 ```
 
-The window exits on save, pause or cancellation. Repeating the command while
+The window exits on save or pause. Repeating the command while
 it is open requests focus through the desktop session bus. Existing shortcuts
 using `capture --gtk` still work.
 
@@ -78,8 +78,10 @@ GSK_RENDERER=gl ./target/release/worklog capture # Try OpenGL
 | ↑ / ↓ in tags | Highlight a suggestion. Enter or Space adds it without saving. Clicking a suggestion also adds it. |
 | Backspace in an empty tag field | Remove the last tag. Click a tag bubble to remove it directly. |
 | Date | Enter YYYY-MM-DD or leave blank for today. |
-| Escape | Dismiss suggestions first, otherwise discard the draft. |
-| Switch away | Pause. Reopen capture to restore its draft. |
+| Escape | Dismiss open suggestions first. Otherwise keep the draft and close. |
+| Clear | Discard the draft, empty all fields and keep capture open. |
+| Switch away or close the window | Save the unfinished draft and close. Reopen capture to continue. |
+| 15 seconds of inactivity | Autosave and show “✓ Draft saved” for a nonempty draft. |
 
 ## Journal storage
 
@@ -106,10 +108,17 @@ On first use of the tag field, capture scans only `.md` files under
 and duplicate IDs are reported on stderr with their paths. The first file
 for each ID supplies the tags.
 
-Drafts still use the prototype's `gtk.draft.json` under
-`$XDG_STATE_HOME/worklog-prototype` (usually `~/.local/state/worklog-prototype`).
-With `WORKLOG_DIR` set, the draft stays in that directory for isolated trials.
-Old `captures.jsonl` files are ignored.
+### Shared draft
+
+Each journal has one `drafts/current.json`. Capture restores the text,
+confirmed tags, unfinished tag, date, active field and caret. Only submitting
+the entry validates the date and turns unfinished tag text into a saved tag.
+Saving an entry or using Clear removes the draft. “Draft saved” confirms
+the local save. Your sync client handles delivery to other devices.
+
+To switch computers, pause capture and let the journal sync before reopening
+it on the other computer. Capture reads the draft when the window opens.
+There is no live merging of edits across devices.
 
 ## First latency comparison
 

@@ -3,9 +3,12 @@ window.noto-sans { font-family: "Noto Sans", "Open Sans", system-ui, sans-serif;
 .panel { border: 1px solid @wl_edge; padding: 16px 21px 15px; }
 .heading { font-size: 15px; font-weight: bold; }
 button, entry { min-height: 0; min-width: 0; border: 0; padding: 0; box-shadow: none; text-shadow: none; }
-.cancel { background: transparent; color: @wl_muted; padding: 2px 7px; font-size: 12px;
-  font-weight: 400; border: 1px solid @wl_edge; border-radius: 6px; }
-.cancel:hover { background: @wl_edge; }
+.draft-status { color: @wl_muted; font-size: 12px; font-weight: 400; }
+.escape, .clear { background: transparent; color: @wl_muted; padding: 2px 7px;
+  font-size: 12px; font-weight: 400; border: 1px solid transparent; border-radius: 6px; }
+.escape { border-color: @wl_edge; }
+.escape:hover { background: @wl_edge; }
+.clear:hover { color: @wl_error; background: alpha(@wl_error, 0.08); }
 .editor { margin: 16px 0 8px; font-size: 16px; }
 .editor .placeholder { font-size: 19px; }
 textview, textview text, entry { background: transparent; color: @wl_ink; caret-color: @wl_accent; }

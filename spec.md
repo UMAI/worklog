@@ -37,17 +37,18 @@ and [COSMIC's custom shortcut controls](https://github.com/pop-os/cosmic-setting
   body immediately. Leave the existing tiled layout intact.
 - A repeated shortcut brings back the same capture session with its contents
   intact. Never open a second copy or switch to the review window's workspace.
-- On successful save or explicit cancellation, dismiss capture and return to
+- On successful save or pause, dismiss capture and return to
   the previous application. On save failure, keep all input visible and offer
   retry. Never report success before the write succeeds.
-- **Proposal for focus loss** — hide the window and restore the unfinished
-  body, tags and date on the next invocation. Keep a single draft separate
-  from saved entries. An untouched window leaves no draft. Opening tag
-  suggestions or a date picker stays within capture. Switching away must
-  leave the newly focused app alone.
-- **Alternative to test** — keep the small window on top until save or cancel
-  if hiding and restoring proves disruptive. Recovery after explicitly
-  cancelling a draft is outside v1.
+- Save a single shared draft at `drafts/current.json` after 15 seconds of
+  inactivity and immediately on focus loss or window close. Autosave keeps
+  capture open and shows “Draft saved” after a successful local save of
+  nonempty input. Switching away closes capture and leaves the new app focused.
+  Opening tag suggestions stays within capture.
+- Restore the body, confirmed tags, incomplete tag text, date as typed, active
+  field and caret on the next invocation. Keep the unconfirmed tag editable.
+  Empty input, successful submission and Clear leave no draft.
+  Device handoff relies on external sync finishing before the next open.
 
 COSMIC's [shortcut launcher](https://github.com/pop-os/cosmic-comp/blob/master/src/input/actions.rs#L1007-L1033)
 associates an activation token with the active workspace on the active output.
@@ -72,7 +73,8 @@ date → Enter**. Keep the optional fields visible but secondary.
 | Tab from tags | Commit the pending tag and move to date. |
 | Enter in tags | Accept a highlighted suggestion and keep typing. Otherwise save with the pending tag. |
 | Enter in date | Save with the chosen date. Keep an invalid date editable and explain the error. |
-| Escape | Close an open popup first. Otherwise explicitly cancel capture and discard the draft. |
+| Escape | Close an open popup first. Otherwise save the draft and close capture. |
+| Clear | Discard the draft, reset all fields and return focus to the body without closing. |
 
 Space commits a tag as a bubble and keeps focus in the field. The popup
 starts with no selection. Up and Down highlight a suggestion. Enter or

@@ -1,14 +1,15 @@
 mod draft;
 mod tags;
 
-use draft::Draft;
+use draft::{Draft, DraftFile, Field};
 use gtk::{gdk, glib, prelude::*};
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, rc::Rc, time::Duration};
 use tags::TagField;
 use worklog::Store;
 
 const WIDTH: i32 = 580;
 const MIN_HEIGHT: i32 = 244;
+const AUTOSAVE_DELAY: Duration = Duration::from_secs(15);
 
 pub fn run() -> glib::ExitCode {
     // SAFETY: capture starts on the main thread before GTK or any workers.
@@ -29,10 +30,14 @@ pub fn run() -> glib::ExitCode {
 
 struct Editor {
     store: Store,
+    drafts: DraftFile,
+    autosave: Cell<Option<glib::SourceId>>,
+    focus: Cell<Field>,
     body: gtk::TextView,
     tags: Rc<TagField>,
     date: gtk::Entry,
     hint: gtk::Label,
+    draft_status: gtk::Label,
     save: gtk::Button,
     closing: Cell<bool>,
 }
@@ -40,6 +45,12 @@ struct Editor {
 impl Editor {
     fn draft(&self) -> Draft {
         let buffer = self.body.buffer();
+        let focus = self.focus.get();
+        let cursor = match focus {
+            Field::Body => buffer.cursor_position(),
+            Field::Tags => self.tags.input.position(),
+            Field::Date => self.date.position(),
+        };
         Draft {
             body: buffer
                 .text(&buffer.start_iter(), &buffer.end_iter(), true)
@@ -47,6 +58,80 @@ impl Editor {
             tags: self.tags.confirmed(),
             pending_tag: self.tags.input.text().into(),
             date: self.date.text().into(),
+            focus,
+            cursor: Some(cursor),
+        }
+    }
+
+    fn restore_focus(&self, draft: &Draft) {
+        let pos = draft.cursor.unwrap_or(-1);
+        match draft.focus {
+            Field::Body => {
+                let buffer = self.body.buffer();
+                self.body.grab_focus();
+                buffer.place_cursor(&buffer.iter_at_offset(pos));
+            }
+            Field::Tags | Field::Date => {
+                let entry = if draft.focus == Field::Tags {
+                    &self.tags.input
+                } else {
+                    &self.date
+                };
+                entry.grab_focus_without_selecting();
+                entry.set_position(pos);
+            }
+        }
+    }
+
+    fn cancel_autosave(&self) {
+        if let Some(timer) = self.autosave.take() {
+            timer.remove();
+        }
+    }
+
+    fn activity(self: &Rc<Self>) {
+        if self.closing.get() {
+            return;
+        }
+        self.draft_status.set_visible(false);
+        self.cancel_autosave();
+        let weak = Rc::downgrade(self);
+        let timer = glib::timeout_add_local_once(AUTOSAVE_DELAY, move || {
+            if let Some(editor) = weak.upgrade() {
+                editor.autosave.take();
+                match editor.drafts.persist(editor.draft()) {
+                    Ok(()) => editor.draft_status.set_visible(editor.drafts.has_draft()),
+                    Err(e) => {
+                        editor.tags.dismiss();
+                        editor.message(&e, "problem");
+                    }
+                }
+            }
+        });
+        self.autosave.set(Some(timer));
+    }
+
+    fn clear(&self) {
+        self.tags.dismiss();
+        if let Err(e) = self.drafts.discard() {
+            self.message(&e, "problem");
+            return;
+        }
+        self.body.buffer().set_text("");
+        self.tags.clear();
+        self.date.set_text("");
+        self.body.grab_focus();
+        self.refresh();
+        self.draft_status.set_visible(false);
+        // Resetting fields also emitted change signals.
+        self.cancel_autosave();
+    }
+
+    fn escape(&self) {
+        if self.tags.popup.is_visible() {
+            self.tags.dismiss();
+        } else {
+            self.finish(Action::Pause);
         }
     }
 
@@ -58,38 +143,49 @@ impl Editor {
     fn refresh(&self) {
         self.tags.refresh(&self.store);
         if self.tags.focused() {
+            self.focus.set(Field::Tags);
             self.message("Space   Add tag", "help");
         } else if self.date.focus_child().is_some() {
+            self.focus.set(Field::Date);
             self.message("YYYY-MM-DD     ·     Leave blank for today", "help");
         } else {
+            if self.body.has_focus() {
+                self.focus.set(Field::Body);
+            }
             self.message("Shift + Enter   New line", "help");
         }
     }
 
-    fn finish(&self, action: Action) {
+    fn prepare_close(&self, action: Action) -> bool {
         if self.closing.replace(true) {
-            return;
+            return false;
         }
         let result = match action {
-            Action::Save => {
-                self.tags.dismiss();
-                self.draft().save(&self.store)
-            }
-            Action::Pause => draft::pause(&self.draft()),
-            Action::Discard => draft::discard(),
+            Action::Save => self.drafts.submit(self.draft(), &self.store),
+            Action::Pause => self.drafts.persist(self.draft()),
         };
         match result {
-            Ok(()) => self
-                .body
+            Ok(()) => {
+                self.cancel_autosave();
+                true
+            }
+            Err(e) => {
+                self.closing.set(false);
+                self.tags.dismiss();
+                self.message(&e, "problem");
+                false
+            }
+        }
+    }
+
+    fn finish(&self, action: Action) {
+        if self.prepare_close(action) {
+            self.body
                 .root()
                 .unwrap()
                 .downcast::<gtk::Window>()
                 .unwrap()
-                .close(),
-            Err(e) => {
-                self.closing.set(false);
-                self.message(&e, "problem");
-            }
+                .close();
         }
     }
 
@@ -103,7 +199,7 @@ impl Editor {
             return glib::Propagation::Stop;
         }
         match key {
-            Key::Escape => self.finish(Action::Discard),
+            Key::Escape => self.escape(),
             Key::Return | Key::KP_Enter if !(shift && self.body.has_focus()) => {
                 self.finish(Action::Save)
             }
@@ -131,7 +227,6 @@ impl Editor {
 enum Action {
     Save,
     Pause,
-    Discard,
 }
 
 fn field(placeholder: &str, value: &str, icon: &str) -> gtk::Entry {
@@ -268,15 +363,27 @@ fn open(app: &gtk::Application) {
     panel.append(&handle);
     header.append(&worklog_mark());
     header.append(&gtk::Label::new(Some("Worklog")));
-    let cancel = gtk::Button::with_label("Esc");
-    cancel.add_css_class("cancel");
-    cancel.set_tooltip_text(Some("Discard and close"));
-    cancel.set_hexpand(true);
-    cancel.set_halign(gtk::Align::End);
-    header.append(&cancel);
+    let draft_status = gtk::Label::new(Some("✓ Draft saved"));
+    draft_status.add_css_class("draft-status");
+    draft_status.set_visible(false);
+    header.append(&draft_status);
+    let clear = gtk::Button::with_label("Clear");
+    clear.add_css_class("clear");
+    clear.set_tooltip_text(Some("Clear all fields and discard this draft"));
+    clear.set_hexpand(true);
+    clear.set_halign(gtk::Align::End);
+    clear.set_focusable(false);
+    header.append(&clear);
+    let escape = gtk::Button::with_label("Esc");
+    escape.add_css_class("escape");
+    escape.set_tooltip_text(Some("Dismiss suggestions or close and keep draft"));
+    escape.set_focusable(false);
+    header.append(&escape);
 
-    let store = Store::new(worklog::directory());
-    let restored = draft::resume();
+    let journal = worklog::directory();
+    let store = Store::new(&journal);
+    let drafts = DraftFile::new(&journal);
+    let restored = drafts.resume();
     let empty = Draft::default();
     let draft = restored.as_ref().unwrap_or(&empty);
     let body = gtk::TextView::builder()
@@ -350,14 +457,17 @@ fn open(app: &gtk::Application) {
         }
     });
     buffer.set_text(&draft.body);
-    buffer.place_cursor(&buffer.end_iter());
     placeholder.set_visible(buffer.char_count() == 0);
     let editor = Rc::new(Editor {
         store,
+        drafts,
+        autosave: Cell::new(None),
+        focus: Cell::new(draft.focus),
         body,
         tags,
         date,
         hint,
+        draft_status,
         save: save.clone(),
         closing: Cell::new(false),
     });
@@ -367,13 +477,17 @@ fn open(app: &gtk::Application) {
         move |buffer| {
             placeholder.set_visible(buffer.char_count() == 0);
             editor.refresh();
+            editor.activity();
         }
     ));
     for entry in [&editor.tags.input, &editor.date] {
         entry.connect_changed(glib::clone!(
             #[weak]
             editor,
-            move |_| editor.refresh()
+            move |_| {
+                editor.refresh();
+                editor.activity();
+            }
         ));
     }
     window.connect_focus_widget_notify(glib::clone!(
@@ -381,33 +495,64 @@ fn open(app: &gtk::Application) {
         editor,
         move |_| editor.refresh()
     ));
-    cancel.connect_clicked(glib::clone!(
+    clear.connect_clicked(glib::clone!(
         #[weak]
         editor,
-        move |_| editor.finish(Action::Discard)
+        move |_| editor.clear()
+    ));
+    escape.connect_clicked(glib::clone!(
+        #[weak]
+        editor,
+        move |_| editor.escape()
     ));
     save.connect_clicked(glib::clone!(
         #[weak]
         editor,
         move |_| editor.finish(Action::Save)
     ));
+    // The window manager and focus loss can also close the window directly.
+    window.connect_close_request(glib::clone!(
+        #[weak]
+        editor,
+        #[upgrade_or]
+        glib::Propagation::Proceed,
+        move |_| {
+            if editor.closing.get() || editor.prepare_close(Action::Pause) {
+                glib::Propagation::Proceed
+            } else {
+                glib::Propagation::Stop
+            }
+        }
+    ));
     window.connect_is_active_notify(glib::clone!(
         #[weak]
         editor,
         move |win| {
-            if !win.is_active() {
-                editor.finish(Action::Pause);
+            if !win.is_active() && !editor.closing.get() {
+                win.close();
             }
         }
     ));
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
-    editor.body.grab_focus();
+    editor.restore_focus(draft);
     editor.refresh();
     if let Err(e) = restored {
         editor.message(&e, "problem");
     }
-    keys.connect_key_pressed(move |_, key, _, mods| editor.key(key, mods));
+    // Include navigation and chip removals, which need not change an entry's text.
+    let clicks = gtk::GestureClick::new();
+    clicks.set_propagation_phase(gtk::PropagationPhase::Capture);
+    clicks.connect_pressed(glib::clone!(
+        #[weak]
+        editor,
+        move |_, _, _, _| editor.activity()
+    ));
+    window.add_controller(clicks);
+    keys.connect_key_pressed(move |_, key, _, mods| {
+        editor.activity();
+        editor.key(key, mods)
+    });
     window.add_controller(keys);
     window.present();
 }
