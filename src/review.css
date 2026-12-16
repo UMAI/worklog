@@ -1,0 +1,78 @@
+@define-color canvas mix(@wl_paper, @wl_on_accent, 0.72);
+@define-color rule alpha(@wl_accent, 0.19);
+@define-color hover alpha(@wl_accent, 0.08);
+window { background: @canvas; color: @wl_ink; font: 14px "Open Sans", "Noto Sans", system-ui, sans-serif; }
+window.noto-sans { font-family: "Noto Sans", "Open Sans", system-ui, sans-serif; }
+tooltip label { font-size: 15px; line-height: 1.5; padding: 2px 0; }
+headerbar { background: @wl_paper; color: @wl_ink; box-shadow: none; border-bottom: 1px solid @rule; min-height: 38px; padding: 0 14px; }
+.brand { font-size: 16px; font-weight: bold; margin: 0 7px; }
+.mark, .week.selected { background: @wl_accent; color: @wl_on_accent; }
+.mark { border-radius: 5px; }
+.badge { color: @wl_accent; background: alpha(@wl_accent, 0.12); padding: 3px 7px;
+  font-size: 10px; font-weight: bold; letter-spacing: 0.8px; border-radius: 5px; }
+.day .badge { margin: 2px 0; }
+button, entry, searchentry { min-width: 0; min-height: 0; border: 0; box-shadow: none; text-shadow: none;
+  background: transparent; color: @wl_ink; border-radius: 7px; padding: 7px 10px; }
+button:hover { background: @hover; }
+button:disabled { opacity: 0.38; }
+button:focus-visible { outline: 2px solid alpha(@wl_accent,0.65); outline-offset: -2px; }
+windowcontrols button { padding: 5px; }
+.sidebar-toggle { margin-right: 5px; }
+.sidebar-toggle:checked { background: alpha(@wl_accent, 0.13); color: @wl_accent; }
+.sidebar-toggle:hover { background: alpha(@wl_accent, 0.2); }
+.toolbar { padding: 9px 18px; background: mix(@canvas,@wl_paper,0.35); border-bottom: 1px solid @rule; }
+.toolbar button.image-button { padding: 6px; }
+.toolbar .today, .toolbar menubutton > button, entry, searchentry { background: @canvas; border: 1px solid alpha(@wl_accent, 0.3); font-size: 13px; }
+.toolbar .today:hover, .toolbar menubutton > button:hover { background: @hover; }
+.today { padding: 6px 15px; font-weight: 600; }
+.range { font-size: 18px; font-weight: bold; margin-left: 10px; }
+searchentry { min-width: 190px; }
+searchentry image, placeholder { color: @wl_muted; }
+entry:focus-within, searchentry:focus-within { outline: none; border-color: @wl_accent; }
+selection { color: @wl_on_accent; background: @wl_accent; }
+.summary { padding: 6px 28px; font-size: 13px; border-bottom: 1px solid @rule; }
+.summary button { font-weight: bold; color: @wl_accent; }
+.error { color: @wl_error; }
+popover contents, popover arrow { background: @canvas; color: @wl_ink; }
+.filters { margin: 10px; min-width: 205px; font-size: 13px; }
+.filters .field { font-weight: 600; }
+.filters dropdown list, .filters dropdown list row { background: @canvas; color: @wl_ink; }
+.filters dropdown list row:hover { background: mix(@canvas,@wl_accent,0.12); }
+.filters dropdown button { border: 1px solid @rule; }
+.filters .primary { background: @wl_accent; color: @wl_on_accent; margin-top: 6px; }
+.filters .primary:hover { background: mix(@wl_accent,@wl_ink,0.25); }
+
+list, list > row, list > row:hover { background: transparent; color: @wl_ink; padding: 0; }
+.feed > row { outline: none; }
+.day { background: @canvas; padding: 18px 0 13px; }
+.day-title { color: @wl_accent; font-weight: bold; font-size: 15px; }
+.day separator { background: @rule; min-height: 1px; }
+.timeline .day, .timeline .line { padding-left: 78px; padding-right: 78px; }
+.timeline.with-sidebar .day, .timeline.with-sidebar .line { padding-left: 32px; padding-right: 32px; }
+.muted, .time { color: @wl_muted; font-size: 13px; }
+.time { padding: 10px 0 0; min-width: 61px; font-variant-numeric: tabular-nums; }
+.rail { background: linear-gradient(to right, transparent 4px, @rule 4px, @rule 6px, transparent 6px); margin-right: 22px; }
+.dot { min-width: 8px; min-height: 8px; border: 1px solid @canvas; background: @wl_accent; border-radius: 50%; margin-top: 14px; }
+.line .article { padding: 6px 0 20px; }
+.headline { font-size: 18px; font-weight: 600; }
+.body { font-size: 15px; }
+.marker { min-width: 20px; font-size: 15px; color: @wl_accent; font-weight: 600; }
+.article link, .article link:visited { color: @wl_accent; text-decoration-line: underline; }
+.article link:hover { background: alpha(@wl_accent, 0.12); }
+.article flowbox { margin-top: 3px; }
+.article flowboxchild { padding: 0; background: transparent; }
+.tag { background: alpha(@wl_accent, 0.10); font-size: 12px; color: @wl_accent;
+  font-weight: 600; border-radius: 12px; padding: 3px 10px; }
+.tag:hover { background: alpha(@wl_accent, 0.2); }
+.empty { padding: 32px 8px; }
+
+.week-pane { background: mix(@wl_paper, @canvas, 0.38); border-right: 1px solid @rule; }
+.weeks { padding: 20px 12px; font-size: 13px; }
+.section-title { color: @wl_muted; font-size: 11px; font-weight: bold; letter-spacing: 1.4px; margin: 0 9px 10px; }
+.tree-node title { padding: 4px 5px; border-radius: 6px; }
+.tree-node title label { font-size: 15px; font-weight: 600; line-height: 1.4; padding: 2px 0; }
+.tree-node title:hover { background: @hover; }
+.tree-node arrow { margin-right: 7px; color: @wl_muted; }
+.branch { margin-left: 16px; }
+.week { padding: 8px 10px; }
+.week .number { opacity: .8; font-size: 12px; }

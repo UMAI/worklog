@@ -155,7 +155,7 @@ Finished migrating the authentication service
 The filename is a browsing aid. Frontmatter determines identity and dates.
 Never overwrite an existing file on a name collision. Search and export must
 consider entries outside the requested year's folder, including backdated
-work. The review tree, if chosen, is independent of the directory layout.
+work. The review tree is independent of the directory layout.
 
 At ten entries per working day, a year holds roughly 2,500 files. Try year
 folders first. If manual browsing gets unwieldy, add creation months. Week
@@ -183,24 +183,37 @@ one week. Combine text, tag and inclusive date filters. Preview and copy the
 matching entries as Markdown. Start with in-memory substring search and
 measure before adding an index.
 
-### Layout experiment
+Within each work date, sort by capture timestamp, newest first. Show the
+capture time only when the calendar date of `created_at` in its recorded
+offset matches `date`. Otherwise show a calendar icon with the full capture
+timestamp and offset in its tooltip.
 
-Make clickable mockups with the same sample entries before implementing the
-review UI. Gather feedback on each. Keep the final layout open.
+### Reading Markdown
 
-1. **Continuous timeline.** Scroll across week boundaries with sticky date
-   headings, previous/next week controls and a jump to today.
-2. **Explorer.** Expand year → month → week in a left sidebar. The right pane
-   shows the selected week's entries. Expanding a year or month needs no
-   separate content view. Show a selection hint when no week is selected.
-   Try listing each week once under its Monday's month with a full date range.
-3. **Compact week list.** Compare a flat list of recent weeks and entry
-   previews alongside a detail editor. Test whether this reduces navigation
-   effort compared with the tree.
+Render bold, italic, strikethrough, inline code, web links, and ordered and
+unordered lists in the timeline. Keep single line breaks. Style the
+first line as a title for ordinary notes, but keep a list starting on the
+first line intact. Recognize pasted
+HTTP and HTTPS URLs as well as Markdown links. Open links only on user
+activation. Never fetch images or interpret embedded HTML.
+
+Capture and editing use Markdown source. Rendering must leave the saved
+entry unchanged.
+
+### Timeline and navigation
+
+Use one continuous timeline with sticky date headings across week boundaries.
+Keep the title bar short. In the toolbar below it, place the sidebar toggle
+immediately before the previous and next week arrows, followed by Today.
+
+Show the year → month → week tree initially. Toggle it with the toolbar
+button or Ctrl+B without losing the reading position. List each week once
+under its Monday's year and month. Choosing a week scrolls to it, and
+scrolling updates the selection.
 
 Try finding an old project by keyword, browsing a week spanning two months,
 moving a late entry, adding an outcome to Friday's notes and copying a year's
-project highlights. Compare how easily each layout supports these tasks.
+project highlights.
 
 ### From notes to accomplishments
 
@@ -245,14 +258,42 @@ Use the same journal for all commands and windows. `WORKLOG_ROOT` overrides
 `$XDG_DATA_HOME/worklog`. If `XDG_DATA_HOME` is unset, empty or relative,
 use `~/.local/share/worklog`. Skip a separate configuration file initially.
 
+## Linux packaging (planned)
+
+Start with a Debian package for Pop!_OS and Ubuntu. Use `cargo-deb` with
+package metadata and assets declared in `Cargo.toml`. Build against the
+oldest supported system GTK (4.14) and verify the generated runtime
+dependencies. Keep frosting conditional on GTK and compositor support.
+Use the system libraries, with no bundled GTK runtime.
+
+| Installed file | Purpose |
+| --- | --- |
+| `/usr/bin/worklog` | One executable for review, capture and CLI commands. |
+| `/usr/share/applications/worklog.desktop` | Launch Review by default and offer Capture as a desktop action. |
+| `/usr/share/icons/hicolor/scalable/apps/worklog.svg` | Scalable Worklog launcher icon. |
+
+Before packaging, add `$XDG_CONFIG_HOME/worklog/config.toml` (normally
+`~/.config/worklog/config.toml`) so desktop launches and terminal commands
+can share settings without relying on shell startup files. Environment
+variables override configuration, which overrides built-in defaults. In
+particular, resolve the journal from `WORKLOG_ROOT`, then the configured
+root, then the existing XDG data default. Keep machine-specific paths out
+of the package. A COSMIC shortcut can invoke `worklog capture` directly.
+
+Build with `cargo deb`. Install the resulting local file with
+`sudo apt install ./target/debian/<package>.deb` so APT resolves dependencies.
+Test a fresh install, upgrade and `sudo apt remove worklog` on a clean system.
+Verify that the launcher, shortcut and CLI use the same journal, and that
+installation, upgrades and removal leave entries, drafts and user settings
+untouched.
+
 ## Delivery plan
 
 1. **Prove capture on COSMIC.** Use the GTK4 prototype for a week and record
    friction, including how draft restoration feels. Add Markdown persistence
    and CLI add/list commands.
-2. **Test review.** Compare clickable layouts, collect feedback, then build
-   the chosen design with editing, dates, tag autocomplete, search and
-   filtering. Use it for several weeks.
+2. **Test review.** Use the timeline for several weeks. Test navigation,
+   search and filtering, then add editing, dates and tag autocomplete.
 3. **Test recall.** Finish filtered Markdown export. Try weekly reflection,
    highlights and a monthly project summary against real entries.
 4. **Reassess.** Use observed friction and measurements to choose follow-ups.

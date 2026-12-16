@@ -1,4 +1,4 @@
-//! Worklog entries and local Markdown storage, shared by capture and CLI clients.
+//! Worklog entries and local Markdown storage, shared by capture, review and CLI clients.
 mod store;
 pub use store::{Scan, Store, directory};
 
@@ -79,5 +79,55 @@ pub fn add_tag(tags: &mut Vec<String>, tag: &str) {
     let key = tag.to_lowercase();
     if !tag.is_empty() && !tags.iter().any(|t| t.to_lowercase() == key) {
         tags.push(tag.to_owned());
+    }
+}
+
+/// Weeks follow the work date, even for backdated entries and across New Year.
+pub fn monday(date: NaiveDate) -> NaiveDate {
+    use chrono::Datelike;
+    date - chrono::Days::new(date.weekday().num_days_from_monday().into())
+}
+
+#[derive(Default)]
+pub struct Filter {
+    pub text: String,
+    pub tag: Option<String>,
+    pub from: Option<NaiveDate>,
+    pub through: Option<NaiveDate>,
+}
+
+impl Filter {
+    /// Return newest work first, breaking ties by capture time.
+    pub fn weeks<'a>(
+        &self,
+        entries: &'a [Entry],
+    ) -> std::collections::BTreeMap<NaiveDate, Vec<&'a Entry>> {
+        let query = self.text.trim().to_lowercase();
+        let tag = self.tag.as_ref().map(|t| t.to_lowercase());
+        let mut weeks = std::collections::BTreeMap::new();
+        for entry in entries {
+            if self.from.is_some_and(|d| entry.date < d)
+                || self.through.is_some_and(|d| entry.date > d)
+                || tag
+                    .as_ref()
+                    .is_some_and(|tag| !entry.tags.iter().any(|t| t.to_lowercase() == *tag))
+            {
+                continue;
+            }
+            if !query.is_empty()
+                && !entry.body.to_lowercase().contains(&query)
+                && !entry.tags.iter().any(|t| t.to_lowercase().contains(&query))
+            {
+                continue;
+            }
+            weeks
+                .entry(monday(entry.date))
+                .or_insert_with(Vec::new)
+                .push(entry);
+        }
+        for week in weeks.values_mut() {
+            week.sort_by_key(|e| std::cmp::Reverse((e.date, e.created_at, e.id)));
+        }
+        weeks
     }
 }

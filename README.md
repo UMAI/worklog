@@ -1,4 +1,39 @@
-# Worklog capture prototype
+# Worklog
+
+## Review the log
+
+```sh
+./target/release/worklog review --demo   # Sample history in memory
+./target/release/worklog                 # Your journal, same as worklog review
+```
+
+The read-only timeline scrolls continuously across weeks with a pinned date
+heading. Toggle the sidebar using the button to the left of the week arrows
+or **Ctrl+B**. Choose a week under the year and month of its Monday to jump
+to it. The highlighted week follows the timeline as you scroll.
+
+The arrows jump between weeks with entries and the current week. **Today**
+clears filters and returns to the current week. Entries are grouped by work
+date, newest capture first within each day. When the capture date differs,
+hover over the calendar icon in place of the time to see the original timestamp.
+Try “Shipped the activity export” under yesterday's date in the demo.
+
+The first line of an ordinary note is the heading. A note can also start
+directly with a list.
+
+Review renders `**bold**`, `*italic*`, `~~strikethrough~~`, inline code in
+backticks, and bulleted or numbered lists. Both `[links](https://example.org)`
+and pasted HTTP(S) addresses are clickable.
+Capture and storage keep the original Markdown.
+
+Search (**Ctrl+F**) matches text and tags across all weeks. Click a tag to
+filter by it, or use **Filters** to combine a tag with an inclusive date range.
+Try searching for `Lighthouse` or clicking `highlight` in the demo.
+
+Review reads saved entries on opening and on refresh (**Ctrl+R**).
+It never reads drafts. The demo skips the journal entirely.
+
+## Capture an entry
 
 Open the GTK4 capture window on Linux with
 
@@ -16,8 +51,7 @@ The width stays fixed and manual resizing is disabled.
 
 ## Choose a theme
 
-Set `WORKLOG_THEME` when launching capture. Close the current window before
-switching themes. The default is Honey.
+Set `WORKLOG_THEME` when launching capture or review. The default is Honey.
 
 | Value | Background | Accent |
 | --- | --- | --- |
@@ -38,7 +72,7 @@ For a keyboard shortcut, prefix the absolute command with `env WORKLOG_THEME=pew
 ## Choose a font
 
 `WORKLOG_FONT` accepts `open-sans` (default) or `noto-sans` with any theme.
-The entire capture window uses the selected font, including placeholders and buttons.
+Both windows use the selected font, including placeholders and buttons.
 Worklog uses installed fonts, falling back to the other option and then the
 system font. Close capture before switching.
 
@@ -96,7 +130,9 @@ find "$(./target/release/worklog path)/entries" -type f -name '*.md'
 
 Worklog uses `$XDG_DATA_HOME/worklog`, usually `~/.local/share/worklog`.
 Set `WORKLOG_ROOT` to the absolute path of the journal root. Worklog appends
-`entries/` automatically.
+`entries/` automatically. If review is empty, check `worklog path` in the
+same terminal. After changing your shell configuration, start a new shell
+or reload the configuration before opening Worklog again.
 
 The [YAML frontmatter](spec.md#file-layout) contains the UUID, creation
 timestamp with offset, work date and tags. Backdating changes the work date
