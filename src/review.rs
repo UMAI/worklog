@@ -2,7 +2,7 @@ mod demo;
 mod markdown;
 mod views;
 
-use crate::appearance::{set_font, theme_css, worklog_mark};
+use crate::appearance::{style_window, worklog_mark};
 use chrono::{Days, Local, NaiveDate};
 use gtk::{gdk, glib, prelude::*};
 use std::{
@@ -81,13 +81,6 @@ fn range(start: NaiveDate, year: bool) -> String {
 }
 
 fn open(app: &gtk::Application, demo: bool) {
-    let provider = gtk::CssProvider::new();
-    provider.load_from_string(&[theme_css(), include_str!("review.css")].concat());
-    gtk::style_context_add_provider_for_display(
-        &gdk::Display::default().unwrap(),
-        &provider,
-        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-    );
     let window = gtk::ApplicationWindow::builder()
         .application(app)
         .title(if demo {
@@ -98,7 +91,6 @@ fn open(app: &gtk::Application, demo: bool) {
         .default_width(1100)
         .default_height(748)
         .build();
-    set_font(&window);
     let ui = Rc::new(Review {
         demo,
         data: RefCell::default(),
@@ -130,6 +122,7 @@ fn open(app: &gtk::Application, demo: bool) {
     if demo {
         brand.append(&label("DEMO", "badge"));
     }
+    style_window(&window, &brand, include_str!("review.css"));
     header.pack_start(&brand);
     // The brand already names the window. Keep the center free for dragging.
     header.set_title_widget(Some(&gtk::Label::new(None)));
@@ -145,6 +138,7 @@ fn open(app: &gtk::Application, demo: bool) {
     let bar = row("toolbar", 8);
     root.append(&bar);
     ui.sidebar_toggle.add_css_class("sidebar-toggle");
+    ui.sidebar_toggle.set_valign(gtk::Align::Center);
     ui.sidebar_toggle.connect_toggled(glib::clone!(
         #[weak]
         ui,
@@ -163,8 +157,23 @@ fn open(app: &gtk::Application, demo: bool) {
     let now = gtk::Button::with_label("Today");
     now.add_css_class("today");
     ui.click(&now, |ui| {
-        ui.week.set(monday(today()));
-        ui.reset();
+        let date = today();
+        let week = monday(date);
+        let unfiltered = *ui.filter.borrow() == Filter::default();
+        if unfiltered
+            && ui
+                .timeline
+                .borrow()
+                .as_ref()
+                .is_some_and(|t| t.date == date)
+        {
+            // Clear any keystrokes still waiting for the search delay.
+            ui.search.set_text("");
+            ui.jump(week);
+        } else {
+            ui.week.set(week);
+            ui.reset();
+        }
     });
     bar.append(&ui.previous);
     bar.append(&ui.next);
@@ -204,7 +213,7 @@ fn open(app: &gtk::Application, demo: bool) {
                     ui.search.grab_focus();
                 }
                 gdk::Key::r => ui.reload(),
-                gdk::Key::b if ui.timeline.borrow().is_some() => {
+                gdk::Key::b if ui.sidebar_toggle.is_sensitive() => {
                     ui.sidebar_toggle.set_active(!ui.sidebar_toggle.is_active());
                 }
                 _ => return glib::Propagation::Proceed,
@@ -236,6 +245,8 @@ impl Review {
         for error in &scan.issues {
             eprintln!("{error:#}");
         }
+        self.timeline.take();
+        clear(&self.content);
         self.data.replace(scan);
         self.render();
     }
@@ -283,9 +294,7 @@ impl Review {
     }
 
     fn render(self: &Rc<Self>) {
-        self.timeline.take();
-        self.sidebar_toggle.set_sensitive(false);
-        clear(&self.content);
+        let date = today();
         clear(&self.summary);
         let filter = self.filter.borrow();
         let scan = self.data.borrow();
@@ -304,7 +313,7 @@ impl Review {
             terms.push(format!("Through {d}"));
         }
         if terms.is_empty() {
-            weeks.entry(monday(today())).or_default();
+            weeks.entry(monday(date)).or_default();
         } else {
             let count = weeks.values().map(Vec::len).sum::<usize>();
             let matches = label(
@@ -343,35 +352,60 @@ impl Review {
         {
             self.week.set(latest);
         }
-        self.show_week(self.week.get());
-        if !self.demo && scan.entries.is_empty() {
-            let folder = worklog::directory().join("entries");
-            let title = if scan.issues.is_empty() {
-                "No saved entries"
-            } else {
-                "No readable entries"
-            };
-            let pane = views::empty(title, "Looking for Markdown files in");
-            let path = label(&folder.display().to_string(), "journal-path");
-            path.set_selectable(true);
-            path.set_wrap(true);
-            path.set_wrap_mode(gtk::pango::WrapMode::WordChar);
-            path.set_justify(gtk::Justification::Center);
-            path.set_tooltip_text(Some("Set WORKLOG_ROOT to change the journal folder."));
-            pane.append(&path);
-            self.content.append(&pane);
+        self.sidebar_toggle
+            .set_sensitive(!scan.entries.is_empty() && !weeks.is_empty());
+        if scan.entries.is_empty() {
+            self.show_week(self.week.get());
+            if self.content.first_child().is_none() {
+                self.empty_journal(&scan);
+            }
             return;
         }
+
+        // Rebuild only after a reload or a change of date (Today badge/placeholder).
+        if self
+            .timeline
+            .borrow()
+            .as_ref()
+            .is_none_or(|t| t.date != date)
+        {
+            self.timeline.take();
+            clear(&self.content);
+            let timeline = if terms.is_empty() {
+                self.feed(&weeks, date)
+            } else {
+                let mut all = Filter::default().weeks(&scan.entries);
+                all.entry(monday(date)).or_default();
+                self.feed(&all, date)
+            };
+            self.timeline.replace(Some(timeline));
+        }
+        let timeline = self.timeline.borrow();
+        let timeline = timeline.as_ref().unwrap();
+        let week = self.week.get();
+        timeline.filter(&weeks, self.sidebar_toggle.is_active(), week);
+        self.show_week(week);
         if weeks.is_empty() {
             self.range.set_text("All weeks");
-            self.content.append(&views::empty(
-                "No matches",
-                "Try another search or clear the filters.",
-            ));
-            return;
         }
-        self.timeline.replace(Some(self.feed(&weeks)));
-        self.sidebar_toggle.set_sensitive(true);
+    }
+
+    fn empty_journal(&self, scan: &Scan) {
+        let folder = worklog::directory().join("entries");
+        let title = if scan.issues.is_empty() {
+            "No saved entries"
+        } else {
+            "No readable entries"
+        };
+        let pane = views::empty(title, "Looking for Markdown files in");
+        let path = label(&folder.display().to_string(), "journal-path");
+        path.set_selectable(true);
+        path.set_wrap(true);
+        path.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        path.set_justify(gtk::Justification::Center);
+        path.set_tooltip_text(Some("Set WORKLOG_ROOT to change the journal folder."));
+        pane.append(&path);
+        self.content.append(&pane);
     }
 
     fn filter_panel(self: &Rc<Self>, popup: &gtk::Popover) {

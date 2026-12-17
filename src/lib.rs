@@ -88,7 +88,7 @@ pub fn monday(date: NaiveDate) -> NaiveDate {
     date - chrono::Days::new(date.weekday().num_days_from_monday().into())
 }
 
-#[derive(Default)]
+#[derive(Default, PartialEq)]
 pub struct Filter {
     pub text: String,
     pub tag: Option<String>,

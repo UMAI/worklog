@@ -6,6 +6,7 @@ window.noto-sans { font-family: "Noto Sans", "Open Sans", system-ui, sans-serif;
 tooltip label { font-size: 15px; line-height: 1.5; padding: 2px 0; }
 headerbar { background: @wl_paper; color: @wl_ink; box-shadow: none; border-bottom: 1px solid @rule; min-height: 38px; padding: 0 14px; }
 .brand { font-size: 16px; font-weight: bold; margin: 0 7px; }
+.theme-status { color: @wl_muted; font-size: 13px; font-weight: 400; }
 .mark, .week.selected { background: @wl_accent; color: @wl_on_accent; }
 .mark { border-radius: 5px; }
 .badge { color: @wl_accent; background: alpha(@wl_accent, 0.12); padding: 3px 7px;
@@ -20,11 +21,12 @@ windowcontrols button { padding: 5px; }
 .sidebar-toggle { margin-right: 5px; }
 .sidebar-toggle:checked { background: alpha(@wl_accent, 0.13); color: @wl_accent; }
 .sidebar-toggle:hover { background: alpha(@wl_accent, 0.2); }
-.toolbar { padding: 9px 18px; background: mix(@canvas,@wl_paper,0.35); border-bottom: 1px solid @rule; }
-.toolbar button.image-button { padding: 6px; }
+.toolbar { padding: 6px 18px; background: mix(@canvas,@wl_paper,0.35); border-bottom: 1px solid @rule; }
+.toolbar button.image-button { min-width: 30px; min-height: 30px; padding: 0; }
+.toolbar searchentry, .toolbar menubutton > button { padding: 5px 10px; }
 .toolbar .today, .toolbar menubutton > button, entry, searchentry { background: @canvas; border: 1px solid alpha(@wl_accent, 0.3); font-size: 13px; }
 .toolbar .today:hover, .toolbar menubutton > button:hover { background: @hover; }
-.today { padding: 6px 15px; font-weight: 600; }
+.today { padding: 5px 15px; font-weight: 600; }
 .range { font-size: 18px; font-weight: bold; margin-left: 10px; }
 searchentry { min-width: 190px; }
 searchentry image, placeholder { color: @wl_muted; }
@@ -67,12 +69,19 @@ list, list > row, list > row:hover { background: transparent; color: @wl_ink; pa
 .empty { padding: 32px 8px; }
 
 .week-pane { background: mix(@wl_paper, @canvas, 0.38); border-right: 1px solid @rule; }
-.weeks { padding: 20px 12px; font-size: 13px; }
-.section-title { color: @wl_muted; font-size: 11px; font-weight: bold; letter-spacing: 1.4px; margin: 0 9px 10px; }
-.tree-node title { padding: 4px 5px; border-radius: 6px; }
-.tree-node title label { font-size: 15px; font-weight: 600; line-height: 1.4; padding: 2px 0; }
+.weeks { padding: 12px; font-size: 13px; }
+.section-title { color: @wl_muted; font-size: 11px; font-weight: bold; letter-spacing: 1.4px; margin: 8px 0 10px 9px; }
+.tree-node title expander { -gtk-icon-source: none; -gtk-icon-size: 0px; min-width: 0; min-height: 0; padding: 0; margin: 0; }
+.tree-node title { min-height: 36px; padding-left: 9px; border-radius: 6px; }
 .tree-node title:hover { background: @hover; }
-.tree-node arrow { margin-right: 7px; color: @wl_muted; }
-.branch { margin-left: 16px; }
-.week { padding: 8px 10px; }
+.tree-node title label { line-height: 1.5; padding: 3px 0; }
+.tree-node .year { font-size: 16px; font-weight: bold; }
+.tree-node .month { font-size: 15px; color: @wl_muted; font-weight: 400; }
+.tree-node expander:checked + .month { color: @wl_ink; font-weight: 600; }
+.week { padding: 7px 10px; margin: 1px 0; }
 .week .number { opacity: .8; font-size: 12px; }
+
+.wire { margin-left: 12px; min-width: 12px; }
+.tree-item:not(:last-child) > .wire { background: linear-gradient(to right, alpha(@wl_accent,0.29) 1px, transparent 1px); }
+.elbow { min-height: 17px; border-bottom: 1px solid alpha(@wl_accent,0.29); }
+.tree-item:last-child > .wire > .elbow { border-left: 1px solid alpha(@wl_accent,0.29); border-bottom-left-radius: 6px; }

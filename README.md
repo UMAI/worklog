@@ -51,17 +51,20 @@ The width stays fixed and manual resizing is disabled.
 
 ## Choose a theme
 
-Set `WORKLOG_THEME` when launching capture or review. The default is Honey.
+Use **Ctrl+[** and **Ctrl+]** in capture or review to cycle backward and
+forward through the themes below. The name appears briefly in the header.
+Switching affects only the open window. Set `WORKLOG_THEME` to choose the
+startup theme. The default is Honey.
 
 | Value | Background | Accent |
 | --- | --- | --- |
-| `spruce` | Dark | Mint |
-| `porcelain` | Light | Blue |
-| `straw` | Straw | Olive |
 | `honey` | Honey | Deep olive |
+| `straw` | Straw | Olive |
+| `porcelain` | Light | Blue |
 | `chalk` | Warm white | Charcoal |
 | `pewter` | Cool grey | Slate |
 | `carbon` | Near black | White |
+| `spruce` | Dark | Mint |
 
 ```sh
 WORKLOG_THEME=pewter ./target/release/worklog capture

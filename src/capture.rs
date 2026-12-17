@@ -1,4 +1,4 @@
-use crate::appearance::{set_font, theme_css, worklog_mark};
+use crate::appearance::{style_window, worklog_mark};
 mod draft;
 mod tags;
 
@@ -283,21 +283,10 @@ fn configure_height(
 fn open(app: &gtk::Application) {
     let display = gdk::Display::default().expect("GTK display");
     let wayland = display.downcast_ref::<gdk4_wayland::WaylandDisplay>();
-    let provider = gtk::CssProvider::new();
     // Older GTK versions reject backdrop-filter even on an unused selector.
     let frost = gtk::minor_version() >= 24
         && std::env::var("WORKLOG_BLUR").as_deref() != Ok("0")
         && wayland.is_some_and(|wl| wl.query_registry("ext_background_effect_manager_v1"));
-    let mut css = [theme_css(), include_str!("capture.css")].concat();
-    if frost {
-        css.push_str(include_str!("frosted.css"));
-    }
-    provider.load_from_string(&css);
-    gtk::style_context_add_provider_for_display(
-        &display,
-        &provider,
-        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-    );
     let window = gtk::ApplicationWindow::builder()
         .application(app)
         .title("Worklog · Capture")
@@ -306,7 +295,6 @@ fn open(app: &gtk::Application) {
         .default_width(WIDTH)
         .height_request(MIN_HEIGHT)
         .build();
-    set_font(&window);
     if wayland.is_some() && gtk::minor_version() < 24 {
         // Older GTK can request Wayland server decorations despite decorated(false).
         let titlebar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -325,6 +313,12 @@ fn open(app: &gtk::Application) {
     panel.append(&handle);
     header.append(&worklog_mark());
     header.append(&gtk::Label::new(Some("Worklog")));
+    let css = if frost {
+        concat!(include_str!("capture.css"), include_str!("frosted.css"))
+    } else {
+        include_str!("capture.css")
+    };
+    style_window(&window, &header, css);
     let draft_status = gtk::Label::new(Some("✓ Draft saved"));
     draft_status.add_css_class("draft-status");
     draft_status.set_visible(false);
