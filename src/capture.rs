@@ -13,9 +13,6 @@ const MIN_HEIGHT: i32 = 244;
 const AUTOSAVE_DELAY: Duration = Duration::from_secs(15);
 
 pub fn run() -> glib::ExitCode {
-    // SAFETY: capture starts on the main thread before GTK or any workers.
-    // Leave an explicit renderer override intact.
-    unsafe { glib::setenv("GSK_RENDERER", "cairo", false) }.expect("setting the capture renderer");
     let app = gtk::Application::builder()
         .application_id("dev.worklog.capture.gtk")
         .build();

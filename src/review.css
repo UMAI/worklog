@@ -2,6 +2,9 @@
 @define-color rule alpha(@wl_accent, 0.19);
 @define-color hover alpha(@wl_accent, 0.08);
 window { background: @canvas; color: @wl_ink; font: 14px "Open Sans", "Noto Sans", system-ui, sans-serif; }
+window.csd, window.csd:backdrop {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
 window.noto-sans { font-family: "Noto Sans", "Open Sans", system-ui, sans-serif; }
 tooltip label { font-size: 15px; line-height: 1.5; padding: 2px 0; }
 headerbar { background: @wl_paper; color: @wl_ink; box-shadow: none; border-bottom: 1px solid @rule; min-height: 38px; padding: 0 14px; }
@@ -44,7 +47,9 @@ popover contents, popover arrow { background: @canvas; color: @wl_ink; }
 .filters .primary { background: @wl_accent; color: @wl_on_accent; margin-top: 6px; }
 .filters .primary:hover { background: mix(@wl_accent,@wl_ink,0.25); }
 
-list, list > row, list > row:hover { background: transparent; color: @wl_ink; padding: 0; }
+listview.feed, listview.feed > row, listview.feed > row:hover {
+  background: transparent; color: @wl_ink; padding: 0; border: 0;
+}
 .feed > row { outline: none; }
 .day { background: @canvas; padding: 18px 0 13px; }
 .day-title { color: @wl_accent; font-weight: bold; font-size: 15px; }
@@ -79,6 +84,8 @@ list, list > row, list > row:hover { background: transparent; color: @wl_ink; pa
 .tree-node .month { font-size: 15px; color: @wl_muted; font-weight: 400; }
 .tree-node expander:checked + .month { color: @wl_ink; font-weight: 600; }
 .week { padding: 7px 10px; margin: 1px 0; }
+.week:not(.selected) .week-title { color: @wl_muted; font-weight: 400; }
+.week.selected .week-title { font-weight: bold; }
 .week .number { opacity: .8; font-size: 12px; }
 
 .wire { margin-left: 12px; min-width: 12px; }

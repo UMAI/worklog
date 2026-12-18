@@ -89,10 +89,9 @@ hashtags in the body exactly as typed. Never extract tags from prose.
 
 ### Renderer and responsiveness
 
-Use GTK4 on Linux. Capture starts on demand with Cairo by default and respects
-an explicit `GSK_RENDERER` at launch. Leave the review renderer open until the
-timeline can be tested with realistic data. Separate invocations can use
-different renderers without changing a running window.
+Use GTK4 on Linux. Capture and Review default to Cairo and respect an explicit
+`GSK_RENDERER` at launch. Separate invocations can use different renderers
+without changing a running window.
 
 - **Proposed target** — on repeated use, accept keyboard input within **100 ms**
   of the shortcut in at least 95% of trials. Aim for **50 ms**. Measure from

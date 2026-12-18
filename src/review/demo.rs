@@ -2,7 +2,7 @@
 use chrono::{DateTime, Days, NaiveDate, Utc};
 use worklog::{Entry, Scan, monday};
 
-pub fn sample(today: NaiveDate) -> Scan {
+pub fn sample(today: NaiveDate, size: Option<usize>) -> Scan {
     let mut scan = Scan::default();
     let mut add = |date: NaiveDate, captured: NaiveDate, hour, minute, tags: &str, body: &str| {
         let mut entry = Entry::new(
@@ -157,5 +157,42 @@ pub fn sample(today: NaiveDate) -> Scan {
             ),
         );
     }
+    if let Some(n) = size {
+        // Repeat the same mix of Markdown and tags in non-overlapping 53-week blocks.
+        let block = scan.entries.len();
+        scan.entries.truncate(n);
+        for i in block..n {
+            let original = &scan.entries[i % block];
+            let offset = Days::new((i / block) as u64 * 53 * 7);
+            scan.entries.push(Entry {
+                id: uuid::Uuid::new_v4(),
+                date: original.date - offset,
+                created_at: original.created_at - offset,
+                tags: original.tags.clone(),
+                body: original.body.clone(),
+            });
+        }
+    }
     scan
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scaled_demo_preserves_work_dates_relative_to_capture() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 17).unwrap();
+        let sample = sample(today, Some(500));
+        assert_eq!(sample.entries.len(), 500);
+        let mut ids = std::collections::HashSet::new();
+        for entry in &sample.entries {
+            assert!(ids.insert(entry.id));
+        }
+        let offset = Days::new(371);
+        for (original, copy) in sample.entries.iter().zip(sample.entries.iter().skip(36)) {
+            assert_eq!(original.date - offset, copy.date);
+            assert_eq!(original.created_at - offset, copy.created_at);
+        }
+    }
 }

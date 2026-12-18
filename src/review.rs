@@ -12,17 +12,37 @@ use std::{
 };
 use worklog::{Filter, Scan, Store, monday};
 
-pub fn run(demo: bool) -> glib::ExitCode {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source {
+    Journal,
+    Demo(Option<usize>),
+}
+
+impl Source {
+    pub fn parse(args: &[&str]) -> Option<Self> {
+        match args {
+            [] => Some(Self::Journal),
+            ["--demo"] => Some(Self::Demo(None)),
+            ["--demo", "--entries", n] | ["--entries", n, "--demo"] => {
+                let n = n.parse().ok()?;
+                (1..=100_000).contains(&n).then_some(Self::Demo(Some(n)))
+            }
+            _ => None,
+        }
+    }
+}
+
+pub fn run(source: Source) -> glib::ExitCode {
     let app = gtk::Application::builder()
         .application_id("dev.worklog.review")
         .flags(gtk::gio::ApplicationFlags::NON_UNIQUE)
         .build();
-    app.connect_activate(move |app| open(app, demo));
+    app.connect_activate(move |app| open(app, source));
     app.run_with_args(&["worklog"])
 }
 
 struct Review {
-    demo: bool,
+    source: Source,
     data: RefCell<Scan>,
     filter: RefCell<Filter>,
     sidebar_toggle: gtk::ToggleButton,
@@ -80,7 +100,8 @@ fn range(start: NaiveDate, year: bool) -> String {
     format!("{} – {}", start.format(first), end.format(last))
 }
 
-fn open(app: &gtk::Application, demo: bool) {
+fn open(app: &gtk::Application, source: Source) {
+    let demo = matches!(source, Source::Demo(_));
     let window = gtk::ApplicationWindow::builder()
         .application(app)
         .title(if demo {
@@ -92,7 +113,7 @@ fn open(app: &gtk::Application, demo: bool) {
         .default_height(748)
         .build();
     let ui = Rc::new(Review {
-        demo,
+        source,
         data: RefCell::default(),
         filter: RefCell::default(),
         sidebar_toggle: gtk::ToggleButton::builder()
@@ -237,10 +258,9 @@ impl Review {
     }
 
     fn reload(self: &Rc<Self>) {
-        let scan = if self.demo {
-            demo::sample(today())
-        } else {
-            Store::new(worklog::directory()).scan()
+        let scan = match self.source {
+            Source::Journal => Store::new(worklog::directory()).scan(),
+            Source::Demo(size) => demo::sample(today(), size),
         };
         for error in &scan.issues {
             eprintln!("{error:#}");
@@ -372,11 +392,11 @@ impl Review {
             self.timeline.take();
             clear(&self.content);
             let timeline = if terms.is_empty() {
-                self.feed(&weeks, date)
+                self.timeline(&weeks, date)
             } else {
                 let mut all = Filter::default().weeks(&scan.entries);
                 all.entry(monday(date)).or_default();
-                self.feed(&all, date)
+                self.timeline(&all, date)
             };
             self.timeline.replace(Some(timeline));
         }
@@ -485,5 +505,35 @@ impl Review {
             ui.render();
         });
         popup.set_child(Some(&panel));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn review_uses_the_journal_unless_demo_is_requested() {
+        assert_eq!(Source::parse(&[]), Some(Source::Journal));
+        assert_eq!(Source::parse(&["--demo"]), Some(Source::Demo(None)));
+        for args in [
+            ["--demo", "--entries", "5000"],
+            ["--entries", "5000", "--demo"],
+        ] {
+            assert_eq!(Source::parse(&args), Some(Source::Demo(Some(5000))));
+        }
+    }
+
+    #[test]
+    fn entry_count_requires_a_demo_and_a_valid_size() {
+        for args in [
+            &["--entries", "100"][..],
+            &["--demo", "--entries"],
+            &["--demo", "--entries", "0"],
+            &["--demo", "--entries", "100001"],
+            &["--demo", "--entries", "abc"],
+        ] {
+            assert!(Source::parse(args).is_none());
+        }
     }
 }

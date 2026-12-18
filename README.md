@@ -3,9 +3,19 @@
 ## Review the log
 
 ```sh
-./target/release/worklog review --demo   # Sample history in memory
-./target/release/worklog                 # Your journal, same as worklog review
+./target/release/worklog                              # Your journal, same as worklog review
+./target/release/worklog review --demo                # Sample history in memory
+./target/release/worklog review --demo --entries 1000 # Larger demo
 ```
+
+`--entries N` is available only with `--demo`. It repeats the 36 sample
+entries across earlier dates with fresh IDs, or truncates the sample for
+smaller counts. The accepted range is 1 to 100,000.
+
+Review loads all entries into memory for search and filtering. The timeline
+uses GTK ListView to build Markdown and tag widgets only as entries approach
+the viewport. It reuses measured row heights when you scroll back at the same
+width.
 
 The read-only timeline scrolls continuously across weeks with a pinned date
 heading. Toggle the sidebar using the button to the left of the week arrows
@@ -99,11 +109,12 @@ the theme's background remains translucent. On older GTK versions, X11 or Waylan
 desktops without the protocol, capture stays opaque. Worklog checks the
 loaded GTK version at launch, so the same binary can use either style.
 
-Capture defaults to Cairo. Close the window before trying either override.
+Capture and Review default to Cairo. Renderer overrides apply at launch.
 
 ```sh
 WORKLOG_BLUR=0 ./target/release/worklog capture  # Force an opaque background
 GSK_RENDERER=gl ./target/release/worklog capture # Try OpenGL
+GSK_RENDERER=gl ./target/release/worklog review
 ```
 
 | Input | Effect |
